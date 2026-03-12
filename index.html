@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purgatory Law Firm - Legal Horror Simulator</title>
+    <style>
+        :root {
+            --bg-color: #030303;
+            --panel-bg: #101216;
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --accent-red: #7f0000;
+            --accent-red-glow: #ff1a1a;
+            --accent-blue: #0a4da2;
+            --accent-blue-glow: #3a8dff;
+            --border-color: #2a2e35;
+            --success: #1a7f37;
+            --success-glow: #3fb950;
+            --font-main: 'Verdana', sans-serif;
+            --font-serif: 'Georgia', serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            line-height: 1.6;
+            padding: 10px;
+            background-image: radial-gradient(#1a0000 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 10px auto;
+            background-color: var(--panel-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.9), 0 0 10px var(--accent-red) inset;
+            overflow: hidden;
+            display: none;
+            position: relative;
+        }
+        
+        .active-screen { display: block !important; }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: linear-gradient(180deg, #1a1a1a 0%, #000 100%);
+            border-bottom: 3px solid var(--accent-red);
+        }
+        .header h1 { font-size: 1.3rem; text-transform: uppercase; letter-spacing: 3px; color: #fff; text-shadow: 0 0 10px var(--accent-red-glow); font-family: var(--font-serif); }
+        
+        /* DYNAMIC SOUL BAR */
+        .soul-meter { display: flex; align-items: center; gap: 15px; font-weight: bold; margin-top: 10px; width: 100%; max-width: 450px; justify-content: flex-end;}
+        .soul-meter span { font-size: 0.9rem; color: #fff; }
+        .soul-bar { flex-grow: 1; height: 20px; background: #222; border-radius: 10px; overflow: hidden; border: 2px solid #555; position: relative; box-shadow: 0 0 5px #000 inset; }
+        .soul-fill { height: 100%; background-color: var(--accent-red); width: 50%; transition: width 0.6s ease-in-out, background-color 0.3s ease, box-shadow 0.3s ease; box-shadow: 0 0 15px var(--accent-red-glow); position: relative;}
+        .soul-fill::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent); animation: soul-shine 2s infinite; }
+        
+        @keyframes soul-shine { 0% { left: -100%; } 100% { left: 100%; } }
+        @keyframes soul-damage { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; background-color: #fff; } }
+        @keyframes soul-heal { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.3); background-color: var(--success-glow); } }
+        
+        .soul-damaged { animation: soul-damage 0.4s ease 2; }
+        .soul-healed { animation: soul-heal 0.4s ease 1; }
+
+        /* CONTENT AREAS */
+        .main-content { display: flex; flex-wrap: wrap; }
+
+        .left-panel {
+            width: 38%;
+            border-right: 2px solid var(--border-color);
+            padding: 25px;
+            background-color: #080a0d;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .right-panel { width: 62%; padding: 25px; }
+
+        @media (max-width: 900px) {
+            .left-panel, .right-panel { width: 100%; border-right: none; }
+            .left-panel { border-bottom: 2px solid var(--border-color); }
+        }
+
+        h2 { color: #fff; font-size: 1.6rem; border-bottom: 2px solid #444; padding-bottom: 10px; margin-bottom: 15px; font-family: var(--font-serif); }
+        h3 { color: var(--accent-red-glow); font-size: 1.3rem; margin-top: 15px; margin-bottom: 15px; text-shadow: 0 0 5px rgba(230, 57, 70, 0.5); }
+
+        .bilingual-block { background: rgba(31, 36, 44, 0.5); padding: 18px; border-left: 4px solid #444; margin-bottom: 15px; border-radius: 4px; font-size: 0.95rem; box-shadow: 2px 2px 5px rgba(0,0,0,0.3); }
+        .bilingual-block.es { border-left-color: var(--accent-red); }
+
+        /* MINI-GLOSSARY */
+        #glossary-panel { margin-top: auto; padding-top: 20px; border-top: 1px dashed var(--border-color); }
+        #glossary-panel h4 { font-size: 1rem; color: #fff; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        .glossary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .glossary-item { background: #1a1e24; padding: 10px; border-radius: 4px; border: 1px solid #333; font-size: 0.8rem; }
+        .glossary-item strong { color: var(--accent-red-glow); }
+        .glossary-item em { color: var(--text-muted); font-style: normal; display: block; margin-top: 2px;}
+
+        /* BUTTONS & INPUTS */
+        button {
+            background-color: var(--accent-red); color: white; border: 1px solid #000; padding: 12px 28px;
+            font-size: 1rem; border-radius: 4px; cursor: pointer; text-transform: uppercase;
+            letter-spacing: 2px; font-weight: bold; transition: all 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.6);
+            position: relative; overflow: hidden;
+        }
+        button:hover { background-color: var(--accent-red-glow); box-shadow: 0 0 20px var(--accent-red-glow); transform: translateY(-2px); }
+        button:active { transform: translateY(1px); box-shadow: 0 2px 4px rgba(0,0,0,0.6); }
+        
+        .btn-secondary { background-color: #2a2e35; color: #fff; border: 1px solid #555; }
+        .btn-secondary:hover { background-color: #444; border-color: #888; box-shadow: 0 0 10px #888; }
+        
+        input[type="text"] { width: 100%; padding: 12px; margin-bottom: 15px; background: #050505; border: 2px solid var(--border-color); color: #fff; border-radius: 4px; font-size: 1rem; font-family: var(--font-main);}
+        input[type="text"]:focus { outline: none; border-color: var(--accent-red-glow); box-shadow: 0 0 10px rgba(230, 57, 70, 0.3); }
+
+        /* OPTIONS */
+        .options-grid { display: flex; flex-direction: column; gap: 15px; margin-top: 25px; padding-bottom: 25px;}
+        .option-card {
+            background-color: #16191e; border: 1px solid #333; padding: 18px;
+            border-radius: 6px; cursor: pointer; transition: all 0.2s; font-size: 0.95rem; position: relative;
+        }
+        .option-card:hover { background-color: #22272e; border-color: #777; transform: translateX(5px); }
+        
+        .option-card.correct { border-color: var(--success-glow); background-color: rgba(21, 128, 61, 0.2); box-shadow: 0 0 10px rgba(63, 185, 80, 0.3); }
+        .option-card.incorrect { border-color: var(--accent-red-glow); background-color: rgba(127, 0, 0, 0.2); box-shadow: 0 0 10px rgba(230, 57, 70, 0.3); }
+        
+        .explanation { font-size: 0.85rem; color: var(--text-muted); margin-top: 10px; font-style: italic; display: block; border-top: 1px dashed #444; padding-top: 8px;}
+
+        /* INTRO & END SCREENS */
+        .center-screen { display: none; flex-direction: column; align-items: center; justify-content: center; padding: 50px 20px; text-align: center; background-image: radial-gradient(#220000 1px, transparent 1px); background-size: 30px 30px; }
+        .story-box { background: rgba(10, 12, 15, 0.98); padding: 50px; border: 2px solid var(--accent-red); border-radius: 8px; max-width: 850px; box-shadow: 0 0 50px rgba(138,3,3,0.5); margin: 0 auto; position: relative;}
+        .story-box::before { content: '💀'; position: absolute; top: -25px; left: calc(50% - 25px); font-size: 3rem; background: var(--bg-color); padding: 0 10px; }
+        
+        /* MODALS */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: flex-start; z-index: 1000; overflow-y: auto; padding: 50px 10px;}
+        .modal { background: var(--panel-bg); padding: 40px; border-radius: 8px; width: 100%; max-width: 850px; border: 2px solid var(--accent-red); box-shadow: 0 0 40px rgba(138,3,3,0.6); margin: auto; position: relative;}
+        .modal h2::after { content: ' 🧑‍⚖️'; }
+        
+        .appeal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 25px; text-align: left;}
+        @media (max-width: 650px) { .appeal-grid { grid-template-columns: 1fr; } }
+        .appeal-grid label { font-size: 0.85rem; color: var(--accent-blue-glow); font-weight: bold; display: block; margin-bottom: 5px; text-transform: uppercase;}
+
+        /* UTILS */
+        .hidden { display: none !important; }
+        .status-msg { margin-top: 25px; font-weight: bold; font-size: 1.1rem; padding: 18px; border-radius: 4px; text-align: center; border: 1px solid transparent; }
+        .status-good { background: rgba(21, 128, 61, 0.2); color: var(--success-glow); border-color: var(--success); text-shadow: 0 0 5px rgba(63, 185, 80, 0.5); }
+        .status-bad { background: rgba(127, 0, 0, 0.2); color: var(--accent-red-glow); border-color: var(--accent-red); text-shadow: 0 0 5px rgba(230, 57, 70, 0.5); }
+    </style>
+</head>
+<body>
+
+<div id="intro-screen" class="container active-screen center-screen">
+    <div class="story-box">
+        <h2 style="color: var(--accent-red-glow); font-size: 2.5rem; margin-bottom: 25px; text-transform: uppercase; border: none;">💀 The Condemned Advocate 💀</h2>
+        
+        <div class="bilingual-block es" style="text-align: left;">
+            <strong>[ES] EL PACTO DE SANGRE 🩸:</strong> Eres un abogado caído en desgracia. Por redactar mal una demanda en inglés, tu cliente perdió su libertad y su vida. Has despertado en el Purgatorio Corporativo. Tu única "moneda de cambio" es tu Alma, que empieza fracturada al 50%. El Magistrado Supremo te exige defender 6 casos de almas malditas (como en la cinta <em>Southbound</em>). Responde 30 interrogatorios técnicos. Cada acierto te acerca a la redención (100%); cada error te arrastra a la condena eterna.
+        </div>
+        <div class="bilingual-block" style="text-align: left;">
+            <strong>[EN] THE BLOOD PACT 🩸:</strong> You are a disgraced lawyer. Due to a poorly drafted English lawsuit, your client lost his freedom and his life. You have awakened in Corporate Purgatory. Your only "currency" is your Soul, starting fractured at 50%. The Supreme Magistrate demands you defend 6 cases of damned souls (like in the movie <em>Southbound</em>). Answer 30 technical interrogatories. Every correct answer brings you closer to redemption (100%); every mistake drags you into eternal damnation.
+        </div>
+        
+        <div style="margin-top: 35px; text-align: left;">
+            <label for="player-name" style="font-weight: bold; color: #fff; display: block; margin-bottom: 10px;">Sign the Registry with Blood / Firma el Registro con Sangre (Nombre):</label>
+            <input type="text" id="player-name" placeholder="E.g. Lic. Julio Gómez...">
+            <button onclick="startGame()" style="width: 100%;">Accept the Damned Cases 🔨 / Aceptar los Casos Malditos 🔨</button>
+        </div>
+    </div>
+</div>
+
+<div id="game-screen" class="container">
+    <div class="header" id="game-header">
+        <h1>💀 Purgatory Law Firm 🔨</h1>
+        <div class="soul-meter">
+            <span>SOUL: <span id="soul-text">50.00</span>%</span>
+            <div class="soul-bar"><div class="soul-fill" id="soul-fill"></div></div>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="left-panel">
+            <div>
+                <h2>Case File 🧑‍⚖️ / Expediente 🧑‍⚖️</h2>
+                <div id="case-desc-en" class="bilingual-block"></div>
+                <div id="case-desc-es" class="bilingual-block es"></div>
+                <div id="case-progress" style="margin-top: 20px; font-size: 1rem; color: #9ca3af; font-weight: bold;"></div>
+            </div>
+            
+            <div id="glossary-panel">
+                <h4>Mini-Glossary 📖 / Glosario 📖</h4>
+                <div id="glossary-content" class="glossary-grid">
+                    </div>
+            </div>
+        </div>
+        <div class="right-panel">
+            <h3 id="question-text" style="color: #fff; line-height: 1.4;"></h3>
+            <div id="options-container" class="options-grid"></div>
+            <div id="feedback-panel" class="status-msg hidden"></div>
+            <button id="next-btn" class="hidden" style="margin-top: 25px; width: 100%;" onclick="nextStep()">Submit Argument 🧑‍⚖️ / Enviar Argumento 🧑‍⚖️ &rarr;</button>
+        </div>
+    </div>
+</div>
+
+<div id="end-screen" class="container center-screen">
+    <div class="story-box" style="width: 100%;">
+        <h2 style="font-size: 3rem; margin-bottom: 25px; border: none; text-transform: uppercase;" id="final-verdict-title">Final Judgment ⚖️</h2>
+        <p style="font-size: 2rem; margin-bottom: 35px;">Final Soul Valuation: <strong id="final-soul" style="color: var(--accent-red-glow);"></strong></p>
+        <div id="final-verdict-desc" class="bilingual-block" style="text-align: left; padding: 25px;"></div>
+        
+        <div style="display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 35px;">
+            <button onclick="downloadDocument()">Download Decree 📜 / Descargar Sentencia 📜</button>
+            <button class="btn-secondary" onclick="sendScoreWhatsApp()">Enforce Sentence 🔨 / Hacer Cumplir (WhatsApp) 🔨</button>
+            <button class="btn-secondary" onclick="openAppealModal()">Appeal 🧑‍⚖️ / Apelar Sentencia 🧑‍⚖️</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="appeal-overlay">
+    <div class="modal" id="appeal-modal">
+        <h2 style="color: var(--accent-red-glow);">Notice of Appeal 📜 / Recurso de Apelación 📜</h2>
+        <p style="color: #d1d5db; margin-bottom: 25px;">
+            [EN] Write your legal arguments directly in the boxes to reconsider the Magistrate's decision.<br>
+            [ES] Escribe tus argumentos legales en las cajas para reconsiderar la decisión del Magistrado.
+        </p>
+        <div class="appeal-grid">
+            <div>
+                <label>Past Simple Argument 1:</label><input type="text" id="ap-past1" placeholder="E.g. The defendant did not commit murder.">
+                <label>Past Simple Argument 2:</label><input type="text" id="ap-past2" placeholder="E.g. The evidence showed gross negligence.">
+                <label>Present Simple Argument 1:</label><input type="text" id="ap-pres1" placeholder="E.g. Justice demands a new trial.">
+                <label>Present Simple Argument 2:</label><input type="text" id="ap-pres2" placeholder="E.g. I request the annulment of the verdict.">
+                <label>Future Simple Argument 1:</label><input type="text" id="ap-fut1" placeholder="E.g. We will appeal to a higher court.">
+            </div>
+            <div>
+                <label>Future Simple Argument 2:</label><input type="text" id="ap-fut2" placeholder="E.g. The loop will not stop without intervention.">
+                <label>Progressive Tense 1 (Any):</label><input type="text" id="ap-prog1" placeholder="E.g. My soul is fighting for salvation.">
+                <label>Progressive Tense 2 (Any):</label><input type="text" id="ap-prog2" placeholder="E.g. They were hiding the contract.">
+                <label>Progressive Tense 3 (Any):</label><input type="text" id="ap-prog3" placeholder="E.g. We will be waiting for a fair ruling.">
+                <label>Progressive Tense 4 (Any):</label><input type="text" id="ap-prog4" placeholder="E.g. The creatures are following the strict code.">
+            </div>
+        </div>
+        <div style="display: flex; gap: 18px; margin-top: 35px; justify-content: flex-end;">
+            <button class="btn-secondary" onclick="closeAppealModal()">Cancel / Cancelar</button>
+            <button onclick="sendAppealWhatsApp()">Send Appeal 🧑‍⚖️ / Enviar (WhatsApp) 🧑‍⚖️</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// --- DATA: 6 CASOS, 5 PREGUNTAS (BILINGÜE) + GLOSARIO SIMPLIFICADO ---
+const casesData = [
+    {
+        titleEN: "Case 1: The Hit-and-Run Loop", titleES: "Caso 1: El Bucle del Atropello",
+        descEN: "Mitch and Jack hit a child and fled. Now, floating monsters pursue them in an endless loop. You must defend their souls.",
+        descES: "Mitch y Jack atropellaron a un niño y huyeron. Ahora, monstruos flotantes los persiguen en un bucle sin fin. Debes defender sus almas.",
+        questions: [
+            {
+                q: "[EN] How do you state the fact of the accident using Past Simple? / [ES] ¿Cómo enuncias el hecho del accidente usando Pasado Simple?",
+                opts: [
+                    { t: "[EN] They hit the child. / [ES] Ellos atropellaron al niño.", e: "(Correct / Correcto: 'hit' is the irregular past simple form).", c: true },
+                    { t: "[EN] They hits the child. / [ES] Ellos atropellan al niño.", e: "(Incorrect / Incorrecto: Present simple singular form).", c: false },
+                    { t: "[EN] They hitting the child. / [ES] Ellos atropellando al niño.", e: "(Incorrect / Incorrecto: Gerund without auxiliary).", c: false },
+                    { t: "[EN] They will hit the child. / [ES] Ellos atropellarán al niño.", e: "(Incorrect / Incorrecto: Future simple).", c: false }
+                ],
+                glossary: [
+                    { en: "Past Simple", es: "Pasado Simple", def_en: "Finished past actions.", def_es: "Acciones terminadas." },
+                    { en: "Hit", es: "Atropellar", def_en: "Impact with a vehicle.", def_es: "Impactar con vehículo." },
+                    { en: "Defendant", es: "Acusado", def_en: "Person accused of crime.", def_es: "Persona acusada." },
+                    { en: "Felony", es: "Delito Grave", def_en: "Serious crime (murder, theft).", def_es: "Crimen serio (robo, muerte)." }
+                ]
+            },
+            {
+                q: "[EN] The prosecutor says they ran away to avoid trial. What is the legal term for fleeing the scene? / [ES] El fiscal dice que huyeron para evitar el juicio. ¿Cuál es el término legal para huir de la escena?",
+                opts: [
+                    { t: "[EN] Double jeopardy. / [ES] Non bis in idem.", e: "(Incorrect / Incorrecto: Being tried twice for the same crime).", c: false },
+                    { t: "[EN] Obstruction of justice / Fleeing. / [ES] Obstrucción de la justicia / Fuga.", e: "(Correct / Correcto: Interfering with the legal process by fleeing).", c: true },
+                    { t: "[EN] Breach of contract. / [ES] Incumplimiento de contrato.", e: "(Incorrect / Incorrecto: A civil, not criminal, violation).", c: false },
+                    { t: "[EN] Medical malpractice. / [ES] Negligencia médica.", e: "(Incorrect / Incorrecto: Irrelevant to a hit-and-run).", c: false }
+                ],
+                glossary: [
+                    { en: "Prosecutor", es: "Fiscal", def_en: "Lawyer against the defendant.", def_es: "Abogado contra el acusado." },
+                    { en: "Obstruction", es: "Obstrucción", def_en: "Blocking the legal process.", def_es: "Bloquear proceso legal." },
+                    { en: "Double Jeopardy", es: "Non bis in idem", def_en: "Tried twice for same crime.", def_es: "Juzgado dos veces por lo mismo." },
+                    { en: "Trial", es: "Juicio", def_en: "Formal court examination.", def_es: "Examen formal en corte." }
+                ]
+            },
+            {
+                q: "[EN] Translate (Past Simple): 'Los acusados cometieron homicidio culposo'. / [ES] Traduce (Pasado Simple): 'Los acusados cometieron homicidio culposo'.",
+                opts: [
+                    { t: "The defendants commit murder.", e: "(Incorrect / Incorrecto: Present tense and 'murder' implies intent).", c: false },
+                    { t: "The defendants committed involuntary manslaughter.", e: "(Correct / Correcto: Past simple of commit, and correct legal term).", c: true },
+                    { t: "The defendants committed aggravated assault.", e: "(Incorrect / Incorrecto: Refers to severe physical attack, not death by accident).", c: false },
+                    { t: "The defendants commit false imprisonment.", e: "(Incorrect / Incorrecto: Refers to kidnapping/holding against will).", c: false }
+                ],
+                glossary: [
+                    { en: "Manslaughter", es: "Homicidio Culposo", def_en: "Accidental killing.", def_es: "Muerte accidental." },
+                    { en: "Murder", es: "Asesinato (Dolo)", def_en: "Intentional killing.", def_es: "Muerte intencional." },
+                    { en: "Committed", es: "Cometer (Pasado)", def_en: "Did an illegal act.", def_es: "Hizo acto ilegal." },
+                    { en: "Involuntary", es: "Involuntario", def_en: "Without intent or plan.", def_es: "Sin intención ni plan." }
+                ]
+            },
+            {
+                q: "[EN] To avoid the monsters, you propose an agreement with the prosecutor. This negotiation is a: / [ES] Para evitar a los monstruos, propones un acuerdo con el fiscal. Esta negociación es un:",
+                opts: [
+                    { t: "[EN] Plea bargain. / [ES] Acuerdo reparatorio/de culpabilidad.", e: "(Correct / Correcto: Pleading guilty for a lesser sentence).", c: true },
+                    { t: "[EN] Writ of habeas data. / [ES] Recurso de habeas data.", e: "(Incorrect / Incorrecto: Relates to personal data protection).", c: false },
+                    { t: "[EN] Death warrant. / [ES] Orden de ejecución.", e: "(Incorrect / Incorrecto: An order to kill the defendant).", c: false },
+                    { t: "[EN] Search warrant. / [ES] Orden de cateo.", e: "(Incorrect / Incorrecto: Police authorization to search).", c: false }
+                ],
+                glossary: [
+                    { en: "Plea Bargain", es: "Acuerdo de Culpabilidad", def_en: "Negotiation for less punishment.", def_es: "Negociar menos castigo." },
+                    { en: "Agreement", es: "Acuerdo", def_en: "Mutual understanding.", def_es: "Entendimiento mutuo." },
+                    { en: "Warrant", es: "Orden Judicial", def_en: "Official court authorization.", def_es: "Autorización oficial de corte." },
+                    { en: "Habeas Data", es: "Habeas Data", def_en: "Right to access personal info.", def_es: "Derecho a datos personales." }
+                ]
+            },
+            {
+                q: "[EN] If they fail, state their inevitable sentence in Future Simple. / [ES] Si fallan, dicta su sentencia inevitable en Futuro Simple.",
+                opts: [
+                    { t: "[EN] They repeat the loop forever. / [ES] Repiten el bucle por siempre.", e: "(Incorrect / Incorrecto: Present Simple).", c: false },
+                    { t: "[EN] They repeats the loop forever. / [ES] Repiten (mal conjugado) el bucle por siempre.", e: "(Incorrect / Incorrecto: Grammar error).", c: false },
+                    { t: "[EN] They will repeat the loop forever. / [ES] Repetirán el bucle por siempre.", e: "(Correct / Correcto: 'will' + base verb indicates future penalty).", c: true },
+                    { t: "[EN] They will repeating the loop. / [ES] Estarán repitiendo el bucle.", e: "(Incorrect / Incorrecto: Future continuous syntax error).", c: false }
+                ],
+                glossary: [
+                    { en: "Future Simple", es: "Futuro Simple", def_en: "Actions that happen later.", def_es: "Acciones que pasarán luego." },
+                    { en: "Will", es: "Will (Auxiliar)", def_en: "Auxiliary for future tense.", def_es: "Auxiliar para futuro." },
+                    { en: "Sentence", es: "Sentencia/Condena", def_en: "Punishment from a judge.", def_es: "Castigo del juez." },
+                    { en: "Forever", es: "Por Siempre", def_en: "Without end.", def_es: "Sin fin." }
+                ]
+            }
+        ]
+    },
+    {
+        titleEN: "Case 2: The Siren's Cult", titleES: "Caso 2: El Culto de las Sirenas",
+        descEN: "Sadie and her band are trapped by a cult preparing a sacrifice. Sadie also hides a dark secret: she murdered her bandmate in the past.",
+        descES: "Sadie y su banda están atrapadas por un culto que prepara un sacrificio. Sadie también oculta un oscuro secreto: asesinó a su compañera en el pasado.",
+        questions: [
+            {
+                q: "[EN] What constitutional action do you file to demand their physical release from the house? / [ES] ¿Qué acción constitucional promueves para exigir su liberación física de la casa?",
+                opts: [
+                    { t: "[EN] Writ of Habeas Corpus. / [ES] Recurso de Habeas Corpus.", e: "(Correct / Correcto: Protects against unlawful physical detention).", c: true },
+                    { t: "[EN] Power of Attorney. / [ES] Poder Notarial.", e: "(Incorrect / Incorrecto: Grants legal authority to act for another).", c: false },
+                    { t: "[EN] Trademark infringement. / [ES] Infracción de marca registrada.", e: "(Incorrect / Incorrecto: Intellectual property dispute).", c: false },
+                    { t: "[EN] Eviction notice. / [ES] Aviso de desalojo.", e: "(Incorrect / Incorrecto: Landlord action to remove a tenant).", c: false }
+                ],
+                glossary: [
+                    { en: "Habeas Corpus", es: "Habeas Corpus", def_en: "Produce body/release person.", def_es: "Presentar cuerpo/liberar." },
+                    { en: "Constitutional", es: "Constitucional", def_en: "Related to basic rights.", def_es: "Relacionado a derechos básicos." },
+                    { en: "Release", es: "Liberación", def_en: "Setting someone free.", def_es: "Poner a alguien libre." },
+                    { en: "Writ", es: "Mandamiento Judicial", def_en: "Official written court order.", def_es: "Orden oficial escrita." }
+                ]
+            },
+            {
+                q: "[EN] Formulate the accusation against the cult in Present Simple. / [ES] Formula la acusación contra el culto en Presente Simple.",
+                opts: [
+                    { t: "[EN] The cult kidnapped the girls. / [ES] El culto secuestró a las chicas.", e: "(Incorrect / Incorrecto: This is Past Simple).", c: false },
+                    { t: "[EN] The cult kidnaps the girls. / [ES] El culto secuestra a las chicas.", e: "(Correct / Correcto: Present simple indicating habitual or current fact).", c: true },
+                    { t: "[EN] The cult will kidnap the girls. / [ES] El culto secuestrará a las chicas.", e: "(Incorrect / Incorrecto: Future simple).", c: false },
+                    { t: "[EN] The cult is kidnapping the girls. / [ES] El culto está secuestrando a las chicas.", e: "(Incorrect / Incorrecto: Present progressive).", c: false }
+                ],
+                glossary: [
+                    { en: "Present Simple", es: "Presente Simple", def_en: "Habits or current facts.", def_es: "Hábitos o hechos actuales." },
+                    { en: "Kidnap", es: "Secuestrar", def_en: "Take a person by force.", def_es: "Llevar persona por fuerza." },
+                    { en: "Accusation", es: "Acusación", def_en: "Charging with a crime.", def_es: "Cargar con un crimen." },
+                    { en: "Cult", es: "Culto/Secta", def_en: "Dangerous religious group.", def_es: "Grupo religioso peligroso." }
+                ]
+            },
+            {
+                q: "[EN] The secret is revealed: Sadie planned the murder of her friend. This demonstrates: / [ES] El secreto es revelado: Sadie planeó el asesinato de su amiga. Esto demuestra:",
+                opts: [
+                    { t: "[EN] Self-defense. / [ES] Legítima defensa.", e: "(Incorrect / Incorrecto: Not applicable if she planned it).", c: false },
+                    { t: "[EN] Malice aforethought / Premeditation. / [ES] Dolo / Premeditación.", e: "(Correct / Correcto: Conscious intent to kill or harm).", c: true },
+                    { t: "[EN] Strict liability. / [ES] Responsabilidad objetiva.", e: "(Incorrect / Incorrecto: Responsibility without fault/intent).", c: false },
+                    { t: "[EN] Due process. / [ES] Debido proceso.", e: "(Incorrect / Incorrecto: Constitutional right to fair treatment).", c: false }
+                ],
+                glossary: [
+                    { en: "Malice", es: "Mala Intención (Dolo)", def_en: "Evil intent to do harm.", def_es: "Mala intención de dañar." },
+                    { en: "Premeditation", es: "Premeditación", def_en: "Planning a crime before.", def_es: "Planear crimen antes." },
+                    { en: "Intent", es: "Intención", def_en: "Purpose to produce result.", def_es: "Propósito de dar resultado." },
+                    { en: "Revealed", es: "Revelado", def_en: "Made known to others.", def_es: "Hecho conocido." }
+                ]
+            },
+            {
+                q: "[EN] You interrogate Sadie on the stand (Present Simple): '¿Tú confiesas el crimen?' / [ES] Interrogas a Sadie en el estrado (Presente Simple): '¿Tú confiesas el crimen?'",
+                opts: [
+                    { t: "[EN] Does you confess the crime?", e: "(Incorrect / Incorrecto: 'Does' is for 3rd person singular).", c: false },
+                    { t: "[EN] Do you confess the crime?", e: "(Correct / Correcto: Auxiliary 'Do' + subject + base verb).", c: true },
+                    { t: "[EN] Did you confess the crime?", e: "(Incorrect / Incorrecto: Past simple).", c: false },
+                    { t: "[EN] Are you confess the crime?", e: "(Incorrect / Incorrecto: Grammatically wrong mixture of 'to be' and base verb).", c: false }
+                ],
+                glossary: [
+                    { en: "Do/Does", es: "Do/Does (Auxiliar)", def_en: "Auxiliaries for present questions.", def_es: "Auxiliares para preguntas present." },
+                    { en: "Confess", es: "Confesar", def_en: "Admit you did a crime.", def_es: "Admitir que hiciste crimen." },
+                    { en: "Crime", es: "Crimen/Delito", def_en: "Act against the law.", def_es: "Acto contra la ley." },
+                    { en: "On the stand", es: "En el estrado", def_en: "Place to give testimony.", def_es: "Lugar para dar testimonio." }
+                ]
+            },
+            {
+                q: "[EN] What felony is committed when someone is held against their will in a specific room? / [ES] ¿Qué delito se comete cuando alguien es retenido contra su voluntad en una habitación específica?",
+                opts: [
+                    { t: "[EN] Arson. / [ES] Incendio provocado.", e: "(Incorrect / Incorrecto: Setting fire to property).", c: false },
+                    { t: "[EN] False imprisonment. / [ES] Privación ilegal de la libertad.", e: "(Correct / Correcto: Unlawful restraint of a person).", c: true },
+                    { t: "[EN] Burglary. / [ES] Robo con allanamiento.", e: "(Incorrect / Incorrecto: Entering a building to steal).", c: false },
+                    { t: "[EN] Tax evasion. / [ES] Evasión fiscal.", e: "(Incorrect / Incorrecto: Financial crime).", c: false }
+                ],
+                glossary: [
+                    { en: "Imprisonment", es: "Encarcelamiento", def_en: "Keeping a person in a place.", def_es: "Guardar persona en un lugar." },
+                    { en: "False", es: "Falso/Ilegal", def_en: "Not true, unlawful.", def_es: "No verdadero, ilegal." },
+                    { en: "Will", es: "Voluntad", def_en: "Choice or desire.", def_es: "Elección o deseo." },
+                    { en: "Held", es: "Retenido", def_en: "Kept by force.", def_es: "Guardado por fuerza." }
+                ]
+            }
+        ]
+    },
+    {
+        titleEN: "Case 3: The Surgical Nightmare", titleES: "Caso 3: La Pesadilla Quirúrgica",
+        descEN: "Lucas hits a woman because he was distracted on the phone. Guided by a voice, he performs surgery without a license and she dies.",
+        descES: "Lucas atropella a una mujer por distraerse al teléfono. Guiado por una voz, realiza una cirugía sin licencia y ella muere.",
+        questions: [
+            {
+                q: "[EN] Lucas drove recklessly while talking on the phone with his lover. Legally, this is: / [ES] Lucas manejó imprudentemente por hablar al teléfono con su amante. Legalmente, esto es:",
+                opts: [
+                    { t: "[EN] Gross negligence. / [ES] Negligencia inexcusable.", e: "(Correct / Correcto: Reckless disregard for the safety of others).", c: true },
+                    { t: "[EN] Eminent domain. / [ES] Expropiación.", e: "(Incorrect / Incorrecto: State power to take property).", c: false },
+                    { t: "[EN] Breach of contract. / [ES] Incumplimiento de contrato.", e: "(Incorrect / Incorrecto: Civil contract law concept).", c: false },
+                    { t: "[EN] Double jeopardy. / [ES] Non bis in idem.", e: "(Incorrect / Incorrecto: Cannot be tried twice).", c: false }
+                ],
+                glossary: [
+                    { en: "Negligence", es: "Negligencia", def_en: "Careless, failing standard.", def_es: "Mala atención, fallar estándar." },
+                    { en: "Gross", es: "Grave/Inexcusable", def_en: "Severe or extreme.", def_es: "Severo o extremo." },
+                    { en: "Recklessly", es: "Imprudentemente", def_en: "Dangerous, without care.", def_es: "Peligroso, sin cuidado." },
+                    { en: "Distracted", es: "Distraído", def_en: "Not paying attention.", def_es: "No poniendo atención." }
+                ]
+            },
+            {
+                q: "[EN] State the fact of the injuries in Past Simple. Translate: 'Él causó los daños'. / [ES] Enuncia el hecho de las lesiones en Pasado Simple. Traduce: 'Él causó los daños'.",
+                opts: [
+                    { t: "He cause the damages.", e: "(Incorrect / Incorrecto: Present tense base form).", c: false },
+                    { t: "He caused the damages.", e: "(Correct / Correcto: Past simple of regular verb 'cause').", c: true },
+                    { t: "He will cause the damages.", e: "(Incorrect / Incorrecto: Future simple).", c: false },
+                    { t: "He causes the damages.", e: "(Incorrect / Incorrecto: Present simple).", c: false }
+                ],
+                glossary: [
+                    { en: "Caused", es: "Causó (Pasado)", def_en: "Produced an effect.", def_es: "Produjo un efecto." },
+                    { en: "Damages", es: "Daños y Perjuicios", def_en: "Money for loss/injury.", def_es: "Dinero por pérdida/lesión." },
+                    { en: "Injuries", es: "Lesiones", def_en: "Physical harm to a person.", def_es: "Daño físico a persona." },
+                    { en: "Regular", es: "Regular (Verbo)", def_en: "Verb adds -ed in past.", def_es: "Verbo añade -ed en pasado." }
+                ]
+            },
+            {
+                q: "[EN] Performing surgery without a medical license resulting in death constitutes: / [ES] Realizar una cirugía sin licencia médica resultando en muerte constituye:",
+                opts: [
+                    { t: "[EN] Medical malpractice and battery. / [ES] Mala praxis médica y lesiones.", e: "(Correct / Correcto: Professional negligence and unauthorized physical harm).", c: true },
+                    { t: "[EN] Corporate fraud. / [ES] Fraude corporativo.", e: "(Incorrect / Incorrecto: Deception in business).", c: false },
+                    { t: "[EN] Injunction. / [ES] Medida cautelar.", e: "(Incorrect / Incorrecto: Court order to stop an action).", c: false },
+                    { t: "[EN] Perjury. / [ES] Perjurio.", e: "(Incorrect / Incorrecto: Lying under oath).", c: false }
+                ],
+                glossary: [
+                    { en: "Malpractice", es: "Mala Praxis", def_en: "Professional negligence (doctor).", def_es: "Negligencia profesional (médico)." },
+                    { en: "Battery", es: "Lesiones/Agresión", def_en: "Unauthorized physical contact.", def_es: "Contacto físico no autorizado." },
+                    { en: "License", es: "Licencia/Cédula", def_en: "Official permission to practice.", def_es: "Permiso oficial para ejercer." },
+                    { en: "constitutes", es: "Constituye", def_en: "Is formally defined as.", def_es: "Es formalmente definido como." }
+                ]
+            },
+            {
+                q: "[EN] Lucas argues the voices forced him to cut her. This legal defense is known as: / [ES] Lucas dice que las voces lo obligaron a cortarla. Esta defensa legal es conocida como:",
+                opts: [
+                    { t: "[EN] Self-defense. / [ES] Legítima defensa.", e: "(Incorrect / Incorrecto: The woman was not attacking him).", c: false },
+                    { t: "[EN] Duress / Coercion. / [ES] Coacción / Fuerza irresistible.", e: "(Correct / Correcto: Being forced to act under threat).", c: true },
+                    { t: "[EN] Burden of proof. / [ES] Carga de la prueba.", e: "(Incorrect / Incorrecto: The obligation to prove assertions).", c: false },
+                    { t: "[EN] Plea bargain. / [ES] Acuerdo reparatorio.", e: "(Incorrect / Incorrecto: A negotiation, not a defense).", c: false }
+                ],
+                glossary: [
+                    { en: "Duress", es: "Coacción", def_en: "Forced by threat.", def_es: "Forzado por amenaza." },
+                    { en: "Coercion", es: "Coerción", def_en: "Compelling action by force.", def_es: "Obligar acto por fuerza." },
+                    { en: "Defense", es: "Defensa", def_en: "Argument against accusation.", def_es: "Argumento contra acusación." },
+                    { en: "Forced", es: "Forzado", def_en: "Compelled against will.", def_es: "Obligado contra voluntad." }
+                ]
+            },
+            {
+                q: "[EN] State his ultimate sentence in Future Simple. Translate: 'Tú irás a la penitenciaría'. / [ES] Dicta su sentencia final en Futuro Simple. Traduce: 'Tú irás a la penitenciaría'.",
+                opts: [
+                    { t: "You go to the penitentiary.", e: "(Incorrect / Incorrecto: Present simple).", c: false },
+                    { t: "You will goes to the penitentiary.", e: "(Incorrect / Incorrecto: Base verb 'go' must follow 'will').", c: false },
+                    { t: "You will go to the penitentiary.", e: "(Correct / Correcto: 'will' + base verb 'go').", c: true },
+                    { t: "You went to the penitentiary.", e: "(Incorrect / Incorrecto: Past simple).", c: false }
+                ],
+                glossary: [
+                    { en: "Penitentiary", es: "Penitenciaría", def_en: "Formal word for prison.", def_es: "Palabra formal para prisión." },
+                    { en: "Go", es: "Ir (Base)", def_en: "Verb root, no tense.", def_es: "Raíz del verbo, sin tiempo." },
+                    { en: "Ultimate", es: "Final", def_en: "The last, definitive.", def_es: "La última, definitiva." },
+                    { en: "Imposes", es: "Impone", def_en: "Forces a punishment/rule.", def_es: "Fuerza castigo/regla." }
+                ]
+            }
+        ]
+    },
+    {
+        titleEN: "Case 4: The Jailbreak Rescue", titleES: "Caso 4: El Rescate (Jailbreak)",
+        descEN: "Danny enters a demonic bar armed with a shotgun to 'rescue' his sister. She claims she wants to stay, but he takes her by force.",
+        descES: "Danny entra a un bar demoníaco armado con una escopeta para 'rescatar' a su hermana. Ella afirma querer quedarse, pero él se la lleva por la fuerza.",
+        questions: [
+            {
+                q: "[EN] Entering a private venue with a weapon and threatening people constitutes: / [ES] Entrar a un lugar privado con un arma y amenazar a la gente constituye:",
+                opts: [
+                    { t: "[EN] Money laundering. / [ES] Lavado de dinero.", e: "(Incorrect / Incorrecto: Financial crime).", c: false },
+                    { t: "[EN] Aggravated assault and trespassing. / [ES] Asalto agravado y allanamiento.", e: "(Correct / Correcto: Severe threat with a weapon and illegal entry).", c: true },
+                    { t: "[EN] Statutory rape. / [ES] Estupro.", e: "(Incorrect / Incorrecto: Sexual offense).", c: false },
+                    { t: "[EN] Defamation. / [ES] Difamación.", e: "(Incorrect / Incorrecto: Damaging a reputation).", c: false }
+                ],
+                glossary: [
+                    { en: "Assault", es: "Asalto/Agresión", def_en: "Threat or physical attack.", def_es: "Amenaza o ataque físico." },
+                    { en: "Trespassing", es: "Allanamiento", def_en: "Entering property illegally.", def_es: "Entrar a propiedad ilegal." },
+                    { en: "Aggravated", es: "Agravado", def_en: "More serious (with weapon).", def_es: "Más serio (con arma)." },
+                    { en: "Weapon", es: "Arma", def_en: "Object to cause harm (gun).", def_es: "Objeto para dañar (pistola)." }
+                ]
+            },
+            {
+                q: "[EN] Since Jesse refused to leave, taking her by force legally constitutes: / [ES] Como Jesse se negó a irse, llevársela por la fuerza constituye legalmente:",
+                opts: [
+                    { t: "[EN] Embezzlement. / [ES] Desfalco.", e: "(Incorrect / Incorrecto: Stealing entrusted money).", c: false },
+                    { t: "[EN] Extortion. / [ES] Extorsión.", e: "(Incorrect / Incorrecto: Obtaining money through threats).", c: false },
+                    { t: "[EN] Abduction / Kidnapping. / [ES] Rapto / Secuestro.", e: "(Correct / Correcto: Taking a person against their will).", c: true },
+                    { t: "[EN] Habeas data. / [ES] Habeas data.", e: "(Incorrect / Incorrecto: Right to data privacy).", c: false }
+                ],
+                glossary: [
+                    { en: "Kidnapping", es: "Secuestro", def_en: "Take person against will.", def_es: "Llevar persona contra voluntad." },
+                    { en: "Abduction", es: "Rapto", def_en: "Taking person by force.", def_es: "Llevar persona por fuerza." },
+                    { en: "Refused", es: "Se Negó (Pasado)", def_en: "Said no to an offer/command.", def_es: "Dijo no a oferta/orden." },
+                    { en: "Force", es: "Fuerza", def_en: "Physical power/violence.", def_es: "Poder físico/violencia." }
+                ]
+            },
+            {
+                q: "[EN] State the violation in Past Simple. Translate: 'Él violó mis derechos'. / [ES] Enuncia la violación en Pasado Simple. Traduce: 'Él violó mis derechos'.",
+                opts: [
+                    { t: "He violates my rights.", e: "(Incorrect / Incorrecto: Present simple).", c: false },
+                    { t: "He violate my rights.", e: "(Incorrect / Incorrecto: Missing 'd' for past tense).", c: false },
+                    { t: "He will violate my rights.", e: "(Incorrect / Incorrecto: Future simple).", c: false },
+                    { t: "He violated my rights.", e: "(Correct / Correcto: Past simple of regular verb 'violate').", c: true }
+                ],
+                glossary: [
+                    { en: "Violated", es: "Violó (Pasado)", def_en: "Broke a law/right.", def_es: "Rompió ley/derecho." },
+                    { en: "Rights", es: "Derechos", def_en: "Fundamental legal protections.", def_es: "Protecciones legales básicas." },
+                    { en: "Civil", es: "Civil", def_en: "Related to citizens/rights.", def_es: "Relacionado a ciudadanos." },
+                    { en: "Regular verb", es: "Verbo Regular", def_en: "Adds -ed for Past.", def_es: "Añade -ed para Pasado." }
+                ]
+            },
+            {
+                q: "[EN] Cross-examine Danny (Past Simple): '¿Tú disparaste el arma?' / [ES] Interroga a Danny (Pasado Simple): '¿Tú disparaste el arma?'",
+                opts: [
+                    { t: "Did you fired the weapon?", e: "(Incorrect / Incorrecto: 'fired' must be base form 'fire' after 'Did').", c: false },
+                    { t: "Did you fire the weapon?", e: "(Correct / Correcto: Auxiliary 'Did' + subject + base verb).", c: true },
+                    { t: "Do you fire the weapon?", e: "(Incorrect / Incorrecto: Present simple).", c: false },
+                    { t: "You fire the weapon?", e: "(Incorrect / Incorrecto: Missing auxiliary verb).", c: false }
+                ],
+                glossary: [
+                    { en: "Did", es: "Did (Auxiliar)", def_en: "Auxiliary for past questions.", def_es: "Auxiliar para preguntas pasadas." },
+                    { en: "Fire", es: "Disparar (Base)", def_en: "Shoot a weapon.", def_es: "Disparar un arma." },
+                    { en: "Question", es: "Pregunta", def_en: "Requesting information.", def_es: "Pedir información." },
+                    { en: "Interrogate", es: "Interrogar", def_en: "Question formally (in court).", def_es: "Preguntar formalmente (corte)." }
+                ]
+            },
+            {
+                q: "[EN] The bar demons request a judge to legally stop Danny from returning. They ask for: / [ES] Los demonios del bar piden a un juez detener legalmente a Danny de regresar. Piden:",
+                opts: [
+                    { t: "[EN] An injunction / Restraining order. / [ES] Medida cautelar / Orden de restricción.", e: "(Correct / Correcto: Court order preventing a person from doing something).", c: true },
+                    { t: "[EN] An affidavit. / [ES] Declaración jurada.", e: "(Incorrect / Incorrecto: Sworn statement of fact).", c: false },
+                    { t: "[EN] A subpoena. / [ES] Citatorio.", e: "(Incorrect / Incorrecto: Order to appear in court).", c: false },
+                    { t: "[EN] An acquittal. / [ES] Absolución.", e: "(Incorrect / Incorrecto: Declaration of innocence).", c: false }
+                ],
+                glossary: [
+                    { en: "Injunction", es: "Medida Cautelar", def_en: "Court order stopping action.", def_es: "Orden corte parando acción." },
+                    { en: "Order", es: "Orden", def_en: "Official instruction/rule.", def_es: "Instrucción oficial/regla." },
+                    { en: "Restraining", es: "Restricción", def_en: "Stopping freedom/action.", def_es: "Parando libertad/acción." },
+                    { en: "Acquittal", es: "Absolución", def_en: "Found not guilty.", def_es: "Encontrado no culpable." }
+                ]
+            }
+        ]
+    },
+    {
+        titleEN: "Case 5: The Home Invasion", titleES: "Caso 5: La Invasión de Morada",
+        descEN: "Masked men break into a family home. They threaten the parents and child to steal their car and escape the loop.",
+        descES: "Hombres enmascarados irrumpen en una casa familiar. Amenazan a los padres y al niño para robar su auto y escapar del bucle.",
+        questions: [
+            {
+                q: "[EN] The violent entry into the house to commit a crime is formally called: / [ES] La entrada violenta a la casa para cometer un delito se llama formalmente:",
+                opts: [
+                    { t: "[EN] Medical malpractice. / [ES] Negligencia médica.", e: "(Incorrect / Incorrecto: Doctor's negligence).", c: false },
+                    { t: "[EN] Breaking and entering. / [ES] Robo con allanamiento.", e: "(Correct / Correcto: Illegal entry to commit a felony).", c: true },
+                    { t: "[EN] Breach of contract. / [ES] Incumplimiento de contrato.", e: "(Incorrect / Incorrecto: Civil dispute).", c: false },
+                    { t: "[EN] Copyright infringement. / [ES] Infracción de derechos de autor.", e: "(Incorrect / Incorrecto: Stealing intellectual property).", c: false }
+                ],
+                glossary: [
+                    { en: "Breaking & Entering", es: "Allanamiento", def_en: "Illegal entry to building.", def_es: "Entrada ilegal a edificio." },
+                    { en: "Home Invasion", es: "Invasión de Morada", def_en: "Illegal entry while occupied.", def_es: "Entrada ilegal mientras ocupado." },
+                    { en: "Building", es: "Edificio", def_en: "Structure (house).", def_es: "Estructura (casa)." },
+                    { en: "Entering", es: "Entrar", def_en: "Going inside a place.", def_es: "Ir dentro de un lugar." }
+                ]
+            },
+            {
+                q: "[EN] Formulate the accusation (Present Simple): 'Los invasores amenazan a la familia.' / [ES] Formula la acusación (Presente Simple): 'Los invasores amenazan a la familia.'",
+                opts: [
+                    { t: "The invaders threatens the family.", e: "(Incorrect / Incorrecto: Plural subject takes base verb without 's').", c: false },
+                    { t: "The invaders threatened the family.", e: "(Incorrect / Incorrecto: Past simple).", c: false },
+                    { t: "The invaders threaten the family.", e: "(Correct / Correcto: Present simple plural).", c: true },
+                    { t: "The invaders will threaten the family.", e: "(Incorrect / Incorrecto: Future simple).", c: false }
+                ],
+                glossary: [
+                    { en: "Present Simple", es: "Presente Simple", def_en: "Habits or current facts.", def_es: "Hábitos o hechos actuales." },
+                    { en: "Threaten", es: "Amenazan (Base)", def_en: "Promise to do harm.", def_es: "Promesa de dañar." },
+                    { en: "Invaders", es: "Invasores", def_en: "People who enter illegally.", def_es: "Gente que entra ilegal." },
+                    { en: "Accusation", es: "Acusación", def_en: "Charging with a crime.", def_es: "Cargar con crimen." }
+                ]
+            },
+            {
+                q: "[EN] The attackers argue they did it out of extreme necessity to survive. This legal defense is: / [ES] Los atacantes argumentan que lo hicieron por extrema necesidad para sobrevivir. Esta defensa legal es:",
+                opts: [
+                    { t: "[EN] Statute of limitations. / [ES] Prescripción.", e: "(Incorrect / Incorrecto: Time limit to prosecute).", c: false },
+                    { t: "[EN] Strict liability. / [ES] Responsabilidad objetiva.", e: "(Incorrect / Incorrecto: Guilty regardless of intent).", c: false },
+                    { t: "[EN] Justification / Duress. / [ES] Causas de justificación / Coacción.", e: "(Correct / Correcto: Committing a crime to prevent a worse harm).", c: true },
+                    { t: "[EN] Perjury. / [ES] Perjurio.", e: "(Incorrect / Incorrecto: Lying under oath).", c: false }
+                ],
+                glossary: [
+                    { en: "Duress", es: "Coacción", def_en: "Forced by threat.", def_es: "Forzado por amenaza." },
+                    { en: "Necessity", es: "Necesidad", def_en: "Extreme need (survival).", def_es: "Necesidad extrema (sobrevivir)." },
+                    { en: "Survive", es: "Sobrevivir", def_en: "Continue to live.", def_es: "Continuar viviendo." },
+                    { en: "Argue", es: "Argumentar", def_en: "Present a legal defense.", def_es: "Presentar defensa legal." }
+                ]
+            },
+            {
+                q: "[EN] The judge rejects their defense of extreme necessity. Translate (Past Simple Negative): 'El juez no aceptó la defensa.' / [ES] El juez rechaza su defensa de extrema necesidad. Traduce (Pasado Simple Negativo): 'El juez no aceptó la defensa.'",
+                opts: [
+                    { t: "The judge did not accepted the defense.", e: "(Incorrect / Incorrecto: 'accepted' must be base form 'accept').", c: false },
+                    { t: "The judge did not accept the defense.", e: "(Correct / Correcto: 'did not' + base verb).", c: true },
+                    { t: "The judge do not accept the defense.", e: "(Incorrect / Incorrecto: Present simple plural).", c: false },
+                    { t: "The judge was not accept the defense.", e: "(Incorrect / Incorrecto: Grammatically wrong).", c: false }
+                ],
+                glossary: [
+                    { en: "Accept", es: "Aceptar (Base)", def_en: "Consent to receive.", def_es: "Consentir recibir." },
+                    { en: "Reject", es: "Rechazar", def_en: "Refuse to accept.", def_es: "Negar aceptar." },
+                    { en: "Judge", es: "Juez", def_en: "Official court leader.", def_es: "Líder oficial corte." },
+                    { en: "Causal Connection", es: "Nexo Causal", def_en: "Relationship of cause/effect.", def_es: "Relación causa/efecto." }
+                ]
+            },
+            {
+                q: "[EN] The family's vacation rental contract is useless here. Legally, the contract is: / [ES] El contrato de renta vacacional de la familia es inútil aquí. Legalmente, el contrato es:",
+                opts: [
+                    { t: "[EN] Binding and enforced. / [ES] Vinculante y ejecutoriado.", e: "(Incorrect / Incorrecto: Means it is fully valid).", c: false },
+                    { t: "[EN] Null and void. / [ES] Nulo de pleno derecho.", e: "(Correct / Correcto: Having no legal force).", c: true },
+                    { t: "[EN] A subpoena. / [ES] Un citatorio.", e: "(Incorrect / Incorrecto: A court summons).", c: false },
+                    { t: "[EN] A settlement. / [ES] Un convenio.", e: "(Incorrect / Incorrecto: An agreement to end a dispute).", c: false }
+                ],
+                glossary: [
+                    { en: "Null and Void", es: "Nulo", def_en: "No legal force.", def_es: "Sin fuerza legal." },
+                    { en: "Binding", es: "Vinculante", def_en: "Valid, legally required.", def_es: "Válido, requerido legal." },
+                    { en: "Contract", es: "Contrato", def_en: "Legal agreement.", def_es: "Acuerdo legal." },
+                    { en: "Civil Law", es: "Derecho Civil", def_en: "Private legal relations.", def_es: "Relaciones legales privadas." }
+                ]
+            }
+        ]
+    },
+    {
+        titleEN: "Case 6: The Final Judgment", titleES: "Caso 6: El Juicio Final",
+        descEN: "The Supreme Magistrate evaluates the souls and your defense performance. It's time for the closing arguments.",
+        descES: "El Magistrado Supremo evalúa a las almas y tu desempeño defensivo. Es hora de los alegatos finales.",
+        questions: [
+            {
+                q: "[EN] The prosecutor presents written, sworn statements from the dead victims. These documents are formally called: / [ES] El fiscal presenta declaraciones escritas y juradas de las víctimas muertas. Estos documentos son llamados formalmente:",
+                opts: [
+                    { t: "[EN] Affidavits. / [ES] Declaraciones juradas (Afidávit).", e: "(Correct / Correcto: Written statements confirmed by oath).", c: true },
+                    { t: "[EN] Injunctions. / [ES] Medidas cautelares.", e: "(Incorrect / Incorrecto: Orders to stop actions).", c: false },
+                    { t: "[EN] Verdicts. / [ES] Veredictos.", e: "(Incorrect / Incorrecto: Jury's final decision).", c: false },
+                    { t: "[EN] Deeds. / [ES] Escrituras.", e: "(Incorrect / Incorrecto: Property documents).", c: false }
+                ],
+                glossary: [
+                    { en: "Affidavit", es: "Declaración Jurada", def_en: "Written sworn statement.", def_es: "Declaración escrita jurada." },
+                    { en: "Victims", es: "Víctimas", def_en: "People harmed by crime.", def_es: "Gente dañada por crimen." },
+                    { en: "Sworn", es: "Jurado", def_en: "Confirmed by oath (truth).", def_es: "Confirmado por juramento." },
+                    { en: "Document", es: "Documento", def_en: "Official paper record.", def_es: "Registro oficial papel." }
+                ]
+            },
+            {
+                q: "[EN] You plead for the salvation of the souls. Translate (Present Simple): 'Nosotros solicitamos un juicio justo.' / [ES] Tú abogas por la salvación de las almas. Traduce (Presente Simple): 'Nosotros solicitamos un juicio justo.'",
+                opts: [
+                    { t: "We requested a fair trial.", e: "(Incorrect / Incorrecto: Past simple).", c: false },
+                    { t: "We requests a fair trial.", e: "(Incorrect / Incorrecto: 'We' does not take 's').", c: false },
+                    { t: "We request a fair trial.", e: "(Correct / Correcto: Present simple plural, correct legal term).", c: true },
+                    { t: "We will request a fair trial.", e: "(Incorrect / Incorrecto: Future simple).", c: false }
+                ],
+                glossary: [
+                    { en: "Request", es: "Solicitar/Pedir", def_en: "Ask for formally.", def_es: "Pedir formalmente." },
+                    { en: "Fair Trial", es: "Juicio Justo", def_en: "Equal and correct process.", def_es: "Proceso igual y correcto." },
+                    { en: "Plead", es: "Abogar/Pedir", def_en: "Beg or argue in court.", def_es: "Rogar o argumentar en corte." },
+                    { en: "In court", es: "En la corte", def_en: "Place for formal trials.", def_es: "Lugar de juicios formales." }
+                ]
+            },
+            {
+                q: "[EN] If the Magistrate finds the defendants guilty on all charges, this declaration is called: / [ES] Si el Magistrado encuentra a los acusados culpables de todos los cargos, esta declaración se llama:",
+                opts: [
+                    { t: "[EN] Acquittal. / [ES] Absolución.", e: "(Incorrect / Incorrecto: Found not guilty).", c: false },
+                    { t: "[EN] Conviction. / [ES] Condena / Fallo condenatorio.", e: "(Correct / Correcto: Formal declaration of guilt).", c: true },
+                    { t: "[EN] Probation. / [ES] Libertad condicional.", e: "(Incorrect / Incorrecto: Release under supervision).", c: false },
+                    { t: "[EN] Mistrial. / [ES] Juicio nulo.", e: "(Incorrect / Incorrecto: Trial invalid due to error).", c: false }
+                ],
+                glossary: [
+                    { en: "Conviction", es: "Condena (Fallo)", def_en: "Declaration of guilt.", def_es: "Declaración de culpa." },
+                    { en: "Acquittal", es: "Absolución", def_en: "Found not guilty.", def_es: "Encontrado no culpable." },
+                    { en: "Guilty", es: "Culpable", def_en: "Responsible for a crime.", def_es: "Responsable de un crimen." },
+                    { en: "Charges", es: "Cargos", def_en: "Formal criminal accusations.", def_es: "Acusaciones formales." }
+                ]
+            },
+            {
+                q: "[EN] Translate the prosecutor's final demand (Future Simple Negative): 'La cárcel no los rehabilitará.' / [ES] Traduce la exigencia final del fiscal (Futuro Simple Negativo): 'La cárcel no los rehabilitará.'",
+                opts: [
+                    { t: "Jail do not rehabilitate them.", e: "(Incorrect / Incorrecto: Present simple).", c: false },
+                    { t: "Jail will not rehabilitate them.", e: "(Correct / Correcto: 'will not' + base verb).", c: true },
+                    { t: "Jail will not rehabilitates them.", e: "(Incorrect / Incorrecto: Verb must be base form, no 's').", c: false },
+                    { t: "Jail did not rehabilitate them.", e: "(Incorrect / Incorrecto: Past simple).", c: false }
+                ],
+                glossary: [
+                    { en: "Rehabilitate", es: "Rehabilitar", def_en: "Restore to good life.", def_es: "Restaurar a buena vida." },
+                    { en: "Jail", es: "Cárcel", def_en: "Place for criminals (prison).", def_es: "Lugar para criminales." },
+                    { en: "Not", es: "No (Negativo)", def_en: "Indicator of negation.", def_es: "Indicador de negación." },
+                    { en: "Them", es: "Ellos (Objeto)", def_en: "Object pronoun (defendants).", def_es: "Pronombre objeto." }
+                ]
+            },
+            {
+                q: "[EN] The ultimate sentence implies endless suffering in the loop. What is the legal term for this? / [ES] La sentencia final implica sufrimiento sin fin en el bucle. ¿Cuál es el término legal?",
+                opts: [
+                    { t: "[EN] A restraining order. / [ES] Orden de restricción.", e: "(Incorrect / Incorrecto: Protects from contact).", c: false },
+                    { t: "[EN] A community service order. / [ES] Trabajo comunitario.", e: "(Incorrect / Incorrecto: Unpaid labor).", c: false },
+                    { t: "[EN] A life sentence. / [ES] Cadena perpetua.", e: "(Correct / Correcto: Imprisonment for the rest of existence).", c: true },
+                    { t: "[EN] A settlement. / [ES] Un convenio.", e: "(Incorrect / Incorrecto: Civil resolution).", c: false }
+                ],
+                glossary: [
+                    { en: "Life Sentence", es: "Cadena Perpetua", def_en: "Punishment forever/life.", def_es: "Castigo siempre/vida." },
+                    { en: "Sentence", es: "Sentencia", def_en: "Official punishment.", def_es: "Castigo oficial." },
+                    { en: "Endless", es: "Sin Fin", def_en: "Without termination.", def_es: "Sin terminación." },
+                    { en: "suffering", es: "Sufrimiento", def_en: "Physical/mental pain.", def_es: "Dolor físico/mental." }
+                ]
+            }
+        ]
+    }
+];
+
+const SOUL_INCREMENT = 50 / 30; // Matemáticas exactas (1.6666...)
+let soul = 50.00;
+let currentCaseIndex = 0;
+let currentQuestionIndex = 0;
+let selectedOption = -1;
+let playerName = "";
+
+// DOM Elements
+const introScreen = document.getElementById('intro-screen');
+const gameScreen = document.getElementById('game-screen');
+const endScreen = document.getElementById('end-screen');
+const header = document.getElementById('game-header');
+const soulText = document.getElementById('soul-text');
+const soulFill = document.getElementById('soul-fill');
+const caseDescEn = document.getElementById('case-desc-en');
+const caseDescEs = document.getElementById('case-desc-es');
+const caseProgress = document.getElementById('case-progress');
+const glossaryContent = document.getElementById('glossary-content');
+const questionText = document.getElementById('question-text');
+const optionsContainer = document.getElementById('options-container');
+const feedbackPanel = document.getElementById('feedback-panel');
+const nextBtn = document.getElementById('next-btn');
+
+function updateSoul(status) {
+    soulText.innerText = soul.toFixed(2);
+    let clampedSoul = Math.max(0, Math.min(100, soul));
+    soulFill.style.width = clampedSoul + '%';
+    
+    // Animaciones y colores dinámicos
+    soulFill.classList.remove('soul-damaged', 'soul-healed');
+    if (status === 'correct') {
+        soulFill.classList.add('soul-healed');
+    } else if (status === 'incorrect') {
+        soulFill.classList.add('soul-damaged');
+    }
+
+    if(clampedSoul > 75) {
+        soulFill.style.backgroundColor = 'var(--success)';
+        soulFill.style.boxShadow = '0 0 15px var(--success-glow)';
+    } else if(clampedSoul > 40) {
+        soulFill.style.backgroundColor = 'var(--accent-blue)';
+        soulFill.style.boxShadow = '0 0 15px var(--accent-blue-glow)';
+    } else {
+        soulFill.style.backgroundColor = 'var(--accent-red)';
+        soulFill.style.boxShadow = '0 0 15px var(--accent-red-glow)';
+    }
+}
+
+function startGame() {
+    const inputName = document.getElementById('player-name').value.trim();
+    if (!inputName) {
+        alert("¡No puedes evadir tu destino! Firma el registro con sangre (Nombre). / You cannot evade fate! Sign with blood (Name).");
+        return;
+    }
+    playerName = inputName;
+    introScreen.classList.remove('active-screen');
+    header.classList.remove('hidden');
+    gameScreen.classList.add('active-screen');
+    updateSoul(); // Mostrar valor inicial
+    loadCase();
+}
+
+function loadCase() {
+    const caseData = casesData[currentCaseIndex];
+    caseDescEn.innerHTML = `<strong>${caseData.titleEN}</strong><br>${caseData.descEN}`;
+    caseDescEs.innerHTML = `<strong>${caseData.titleES}</strong><br>${caseData.descES}`;
+    loadQuestion();
+}
+
+function loadQuestion() {
+    selectedOption = -1;
+    feedbackPanel.classList.add('hidden');
+    nextBtn.classList.add('hidden');
+    optionsContainer.innerHTML = '';
+    
+    const caseData = casesData[currentCaseIndex];
+    const qData = caseData.questions[currentQuestionIndex];
+    
+    caseProgress.innerText = `Case ${currentCaseIndex + 1}/6 - Interrogatory ${currentQuestionIndex + 1}/5`;
+    questionText.innerText = qData.q;
+    
+    // Cargar Mini-Glosario de la pregunta
+    updateGlossary(qData.glossary);
+
+    qData.opts.forEach((opt, index) => {
+        const card = document.createElement('div');
+        card.className = 'option-card';
+        card.innerHTML = `<strong>${String.fromCharCode(65 + index)}.</strong> ${opt.t} <span class="explanation hidden" id="exp-${index}">${opt.e}</span>`;
+        card.onclick = () => selectOption(index, card, qData);
+        optionsContainer.appendChild(card);
+    });
+}
+
+function updateGlossary(glossaryData) {
+    glossaryContent.innerHTML = ''; // Limpiar
+    if (!glossaryData) return;
+    
+    glossaryData.forEach(term => {
+        const item = document.createElement('div');
+        item.className = 'glossary-item';
+        item.innerHTML = `<strong>[ ${term.en} / ${term.es} ]</strong>
+                          <em>EN: ${term.def_en}</em>
+                          <em>ES: ${term.def_es}</em>`;
+        glossaryContent.appendChild(item);
+    });
+}
+
+function selectOption(index, cardElement, qData) {
+    if (selectedOption !== -1) return; // Ya se respondió
+    selectedOption = index;
+    
+    const isCorrect = qData.opts[index].c;
+    const allCards = optionsContainer.querySelectorAll('.option-card');
+    
+    if (isCorrect) {
+        cardElement.classList.add('correct');
+        soul += SOUL_INCREMENT;
+        showFeedback(true, "[ 🔨 OBJECTION SUSTAINED / PROCEDENTE ] Correct answer. Your soul recovers light 🧑‍⚖️ / Tu alma recupera luz 🧑‍⚖️.");
+        updateSoul('correct');
+    } else {
+        cardElement.classList.add('incorrect');
+        soul -= SOUL_INCREMENT;
+        showFeedback(false, "[ 💀 OBJECTION OVERRULED / IMPROCEDENTE ] Incorrect. Your soul falls into darkness 🩸 / Tu alma cae en la oscuridad 🩸.");
+        // Resaltar la correcta
+        qData.opts.forEach((opt, i) => {
+            if(opt.c) allCards[i].classList.add('correct');
+        });
+        updateSoul('incorrect');
+    }
+    
+    // Mostrar explicaciones
+    document.querySelectorAll('.explanation').forEach(el => el.classList.remove('hidden'));
+    nextBtn.classList.remove('hidden');
+}
+
+function showFeedback(isGood, msg) {
+    feedbackPanel.className = `status-msg ${isGood ? 'status-good' : 'status-bad'}`;
+    feedbackPanel.innerText = msg;
+    feedbackPanel.classList.remove('hidden');
+    feedbackPanel.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function nextStep() {
+    currentQuestionIndex++;
+    if (currentQuestionIndex >= 5) {
+        currentQuestionIndex = 0;
+        currentCaseIndex++;
+        if (currentCaseIndex >= casesData.length) {
+            endGame();
+            return;
+        } else {
+            // Animación de cambio de caso y feedback
+            alert(`[ 🔨 CASE CLOSED / CASO CERRADO 💀 ]\nPreparing file for the next damned souls...\nYour Soul: ${soul.toFixed(2)}%`);
+        }
+    }
+    loadCase();
+    // Scroll arriba al cargar nueva pregunta
+    document.querySelector('.right-panel').scrollTop = 0;
+}
+
+function endGame() {
+    gameScreen.classList.remove('active-screen');
+    header.classList.add('hidden');
+    endScreen.classList.add('active-screen');
+    
+    document.getElementById('final-soul').innerText = soul.toFixed(2) + '%';
+    const finalDesc = document.getElementById('final-verdict-desc');
+    
+    if (soul >= 50) {
+        document.getElementById('final-verdict-title').innerText = "INNOCENT / ABSUELTO 🧑‍⚖️";
+        document.getElementById('final-verdict-title').style.color = "var(--success-glow)";
+        finalDesc.innerHTML = `<strong>[ES] Veredicto:</strong> Has logrado mantener tu alma por encima del umbral. El Magistrado Supremo decreta tu salvación. Has demostrado competencia técnica en inglés jurídico para defender a los condenados.<br><br>
+                               <strong>[EN] Verdict:</strong> You have managed to keep your soul above the threshold. The Supreme Magistrate decrees your salvation. You have demonstrated technical competence in Legal English to defend the condemned.`;
+    } else {
+        document.getElementById('final-verdict-title').innerText = "GUILTY / CONDENADO 💀";
+        document.getElementById('final-verdict-title').style.color = "var(--accent-red-glow)";
+        finalDesc.innerHTML = `<strong>[ES] Veredicto:</strong> Tu alma se ha corrompido irremediablemente (Menos del 50%). Tu negligencia procesal ha destruido las defensas. Sentencia: Condenado al bucle infinito de Southbound.<br><br>
+                               <strong>[EN] Verdict:</strong> Your soul has been irrevocably corrupted (Under 50%). Your procedural negligence has destroyed the defenses. Sentence: Condemned to the infinite Southbound loop.`;
+    }
+}
+
+// ACTION BUTTONS
+function downloadDocument() {
+    const verdictTitle = soul >= 50 ? "INNOCENT / ABSUELTO" : "GUILTY / CONDENADO";
+    const conditionEN = soul >= 50 ? "Salvation and restoration of humanity." : "Eternal damnation in the Purgatory Loop.";
+    const conditionES = soul >= 50 ? "Salvación y restauración de la humanidad." : "Condenación eterna en el Bucle del Purgatorio.";
+    
+    const docContent = `=========================================
+💀 PURGATORY COURT OF APPEALS 🔨
+SUPREME MAGISTRATE DECREE / SENTENCIA
+=========================================
+
+DEFENDER / DEFENSOR: ${playerName}
+VERDICT / VEREDICTO: ${verdictTitle} ⚖️
+SOUL VALUATION / VALORACIÓN DE ALMA: ${soul.toFixed(2)}%
+
+[EN] SENTENCE & CONDEMNATION:
+The court has reviewed the performance of the Public Defender in 6 extreme cases.
+Based on the final soul valuation, the sentence executed is:
+${conditionEN}
+
+[ES] SENTENCIA Y CONDENA:
+El tribunal ha revisado el desempeño del Defensor de Oficio en 6 casos extremos.
+Basado en la valoración final del alma, la sentencia ejecutada es:
+${conditionES}
+
+DATE / FECHA: Perpetual Loop
+SIGNED / FIRMADO: The Supreme Magistrate 🧑‍⚖️
+=========================================`;
+
+    const blob = new Blob([docContent], { type: 'text/plain;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Judgment_Sentencia_${playerName.replace(/\s+/g, '_')}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function sendScoreWhatsApp() {
+    const msg = `💀 El Defensor *${playerName}* ha terminado el simulador de Legal Horror (Southbound).\nValoración de alma final: *${soul.toFixed(2)}%*.\nVeredicto: *${soul >= 50 ? "SALVADO (Innocent) 🧑‍⚖️" : "CONDENADO (Guilty) 💀"}*.`;
+    const url = `https://api.whatsapp.com/send?phone=5212221158614&text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank');
+}
+
+// APPEAL MODAL LOGIC
+function openAppealModal() { document.getElementById('appeal-overlay').style.display = 'flex'; }
+function closeAppealModal() { document.getElementById('appeal-overlay').style.display = 'none'; }
+
+function sendAppealWhatsApp() {
+    const pa1 = document.getElementById('ap-past1').value || "[Vacío]";
+    const pa2 = document.getElementById('ap-past2').value || "[Vacío]";
+    const pr1 = document.getElementById('ap-pres1').value || "[Vacío]";
+    const pr2 = document.getElementById('ap-pres2').value || "[Vacío]";
+    const fu1 = document.getElementById('ap-fut1').value || "[Vacío]";
+    const fu2 = document.getElementById('ap-fut2').value || "[Vacío]";
+    const pg1 = document.getElementById('ap-prog1').value || "[Vacío]";
+    const pg2 = document.getElementById('ap-prog2').value || "[Vacío]";
+    const pg3 = document.getElementById('ap-prog3').value || "[Vacío]";
+    const pg4 = document.getElementById('ap-prog4').value || "[Vacío]";
+
+    const msg = `📜 *NOTICE OF APPEAL / RECURSO DE APELACIÓN*\nSoy el Defensor *${playerName}*. Solicito la reconsideración de mi condena eterna (${soul.toFixed(2)}%). Mis argumentos legales son:\n\n*Past Simple Arguments:*\n1. ${pa1}\n2. ${pa2}\n\n*Present Simple Arguments:*\n1. ${pr1}\n2. ${pr2}\n\n*Future Simple Arguments:*\n1. ${fu1}\n2. ${fu2}\n\n*Progressive Tenses:*\n1. ${pg1}\n2. ${pg2}\n3. ${pg3}\n4. ${pg4}`;
+    
+    const url = `https://api.whatsapp.com/send?phone=5212221158614&text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank');
+    closeAppealModal();
+}
+</script>
+</body>
+</html>
